@@ -1,146 +1,143 @@
 ﻿
-using System.Collections.Generic;
 using PizzaModel;
 
-namespace PizzaLogic
+namespace PizzaLogic;
+
+/// <summary>
+/// Общая бизнес-логика приложения.
+/// Объединяет сервисы пицц и скидок
+/// и отправляет Presenter события с актуальными списками.
+/// </summary>
+public class Logic : ILogic
 {
-    /// <summary>
-    /// Общая точка доступа к бизнес-логике пицц и скидок.
-    /// Передаёт вызовы соответствующим специализированным сервисам.
-    /// </summary>
-    public class Logic : ILogic
+    public event EventHandler<PizzasUpdatedEventArgs>? PizzasUpdated;
+    public event EventHandler<DiscountsUpdatedEventArgs>? DiscountsUpdated;
+
+    private readonly IPizzaLogic _pizzaLogic;
+    private readonly IDiscountLogic _discountLogic;
+
+    public Logic(IPizzaLogic pizzaLogic, IDiscountLogic discountLogic)
     {
-        /// <summary>
-        /// Событие уведомления об изменении списка пицц.
-        /// </summary>
-        public event System.EventHandler? PizzasChanged;
-        /// <summary>
-        /// Событие уведомления об изменении правил скидок.
-        /// </summary>
-        public event System.EventHandler? DiscountsChanged;
-        private readonly IPizzaLogic _pizzaLogic;
-        private readonly IDiscountLogic _discountLogic;
+        _pizzaLogic = pizzaLogic;
+        _discountLogic = discountLogic;
+    }
 
-        /// <summary>
-        /// Создаёт общую бизнес-логику приложения.
-        /// </summary>
-        /// <param name="pizzaLogic">Сервис работы с пиццами.</param>
-        /// <param name="discountLogic">Сервис работы со скидками.</param>
-        public Logic(IPizzaLogic pizzaLogic, IDiscountLogic discountLogic)
+    /// <summary>
+    /// Отправляет Presenter актуальный список пицц.
+    /// </summary>
+    public void RequestPizzas()
+    {
+        List<Pizza> pizzas = _pizzaLogic.ReadAll();
+
+        PizzasUpdated?.Invoke(
+            this,
+            new PizzasUpdatedEventArgs(pizzas)
+        );
+    }
+
+    /// <summary>
+    /// Отправляет Presenter актуальный список скидок.
+    /// </summary>
+    public void RequestDiscounts()
+    {
+        List<SizeDiscount> discounts = _discountLogic.ReadDiscounts();
+
+        DiscountsUpdated?.Invoke(
+            this,
+            new DiscountsUpdatedEventArgs(discounts)
+        );
+    }
+
+    public Pizza Create(string name, decimal price, bool type, int size)
+    {
+        Pizza pizza = _pizzaLogic.Create(name, price, type, size);
+        RequestPizzas();
+        return pizza;
+    }
+
+    public Pizza Read(int id)
+    {
+        return _pizzaLogic.Read(id);
+    }
+
+    public List<Pizza> ReadAll()
+    {
+        return _pizzaLogic.ReadAll();
+    }
+
+    public bool Update(int id, string name, decimal price, bool type, int size)
+    {
+        bool updated = _pizzaLogic.Update(id, name, price, type, size);
+
+        if (updated)
+            RequestPizzas();
+
+        return updated;
+    }
+
+    public bool Delete(int id)
+    {
+        bool deleted = _pizzaLogic.Delete(id);
+
+        if (deleted)
+            RequestPizzas();
+
+        return deleted;
+    }
+
+    public List<Pizza> FilterByPrice(decimal minPrice, decimal maxPrice)
+    {
+        List<Pizza> pizzas = _pizzaLogic.FilterByPrice(minPrice, maxPrice);
+
+        PizzasUpdated?.Invoke(
+            this,
+            new PizzasUpdatedEventArgs(pizzas)
+        );
+
+        return pizzas;
+    }
+
+    public string GetStatistics()
+    {
+        return _pizzaLogic.GetStatistics();
+    }
+
+    public List<SizeDiscount> ReadDiscounts()
+    {
+        return _discountLogic.ReadDiscounts();
+    }
+
+    public SizeDiscount SaveSizeDiscount(int size, decimal discountPercent)
+    {
+        SizeDiscount discount =
+            _discountLogic.SaveSizeDiscount(size, discountPercent);
+
+        RequestDiscounts();
+        RequestPizzas();
+
+        return discount;
+    }
+
+    public bool DeleteSizeDiscount(int id)
+    {
+        bool deleted = _discountLogic.DeleteSizeDiscount(id);
+
+        if (deleted)
         {
-            _pizzaLogic = pizzaLogic;
-            _discountLogic = discountLogic;
+            RequestDiscounts();
+            RequestPizzas();
         }
 
-        /// <summary>
-        /// Создаёт новую пиццу.
-        /// </summary>
-        public Pizza Create(string name, decimal price, bool type, int size)
-        {
-            var pizza = _pizzaLogic.Create(name, price, type, size);
-            PizzasChanged?.Invoke(this, System.EventArgs.Empty);
-            return pizza;
-        }
+        return deleted;
+    }
 
-        /// <summary>
-        /// Возвращает пиццу по идентификатору.
-        /// </summary>
-        public Pizza Read(int id)
-        {
-            return _pizzaLogic.Read(id);
-        }
+    public decimal GetDiscountPercent(int size)
+    {
+        return _discountLogic.GetDiscountPercent(size);
+    }
 
-        /// <summary>
-        /// Возвращает список всех пицц.
-        /// </summary>
-        public List<Pizza> ReadAll()
-        {
-            return _pizzaLogic.ReadAll();
-        }
-
-        /// <summary>
-        /// Обновляет данные пиццы.
-        /// </summary>
-        public bool Update(int id, string name, decimal price, bool type, int size)
-        {
-            bool updated = _pizzaLogic.Update(id, name, price, type, size);
-            if (updated) PizzasChanged?.Invoke(this, System.EventArgs.Empty);
-            return updated;
-        }
-
-        /// <summary>
-        /// Удаляет пиццу по идентификатору.
-        /// </summary>
-        public bool Delete(int id)
-        {
-            bool deleted = _pizzaLogic.Delete(id);
-            if (deleted) PizzasChanged?.Invoke(this, System.EventArgs.Empty);
-            return deleted;
-        }
-
-        /// <summary>
-        /// Фильтрует пиццы по диапазону цен.
-        /// </summary>
-        public List<Pizza> FilterByPrice(decimal minPrice, decimal maxPrice)
-        {
-            return _pizzaLogic.FilterByPrice(minPrice, maxPrice);
-        }
-
-        /// <summary>
-        /// Возвращает статистику по пиццам.
-        /// </summary>
-        public string GetStatistics()
-        {
-            return _pizzaLogic.GetStatistics();
-        }
-
-        /// <summary>
-        /// Возвращает список правил скидок.
-        /// </summary>
-        public List<SizeDiscount> ReadDiscounts()
-        {
-            return _discountLogic.ReadDiscounts();
-        }
-
-        /// <summary>
-        /// Создаёт или обновляет правило скидки.
-        /// </summary>
-        public SizeDiscount SaveSizeDiscount(int size, decimal discountPercent)
-        {
-            var discount = _discountLogic.SaveSizeDiscount(size, discountPercent);
-            DiscountsChanged?.Invoke(this, System.EventArgs.Empty);
-            PizzasChanged?.Invoke(this, System.EventArgs.Empty);
-            return discount;
-        }
-
-        /// <summary>
-        /// Удаляет правило скидки.
-        /// </summary>
-        public bool DeleteSizeDiscount(int id)
-        {
-            bool deleted = _discountLogic.DeleteSizeDiscount(id);
-            if (deleted)
-            {
-                DiscountsChanged?.Invoke(this, System.EventArgs.Empty);
-                PizzasChanged?.Invoke(this, System.EventArgs.Empty);
-            }
-            return deleted;
-        }
-
-        /// <summary>
-        /// Возвращает процент скидки для размера.
-        /// </summary>
-        public decimal GetDiscountPercent(int size)
-        {
-            return _discountLogic.GetDiscountPercent(size);
-        }
-
-        /// <summary>
-        /// Рассчитывает стоимость пиццы с учётом скидки.
-        /// </summary>
-        public decimal GetDiscountedPrice(Pizza pizza)
-        {
-            return _discountLogic.GetDiscountedPrice(pizza);
-        }
+    public decimal GetDiscountedPrice(Pizza pizza)
+    {
+        return _discountLogic.GetDiscountedPrice(pizza);
     }
 }

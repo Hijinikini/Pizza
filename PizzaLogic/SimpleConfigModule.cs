@@ -1,5 +1,4 @@
-﻿
-using Ninject.Modules;
+﻿using Ninject.Modules;
 using DataAccessLayer;
 
 namespace PizzaLogic

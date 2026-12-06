@@ -1,31 +1,62 @@
-﻿
+﻿using Pizza;
 using PizzaWinForms;
 using Shared;
-using static System.Net.Mime.MediaTypeNames;
+using System.Windows.Forms;
 
 namespace Presenter;
 
-/// <summary>
-/// Точка входа приложения.
-/// Создаёт представление и связывает его с бизнес-логикой через Presenter.
-/// </summary>
 internal static class Program
 {
-    /// <summary>
-    /// Запускает приложение.
-    /// </summary>
     [STAThread]
     private static void Main()
     {
-        System.Windows.Forms.Application.EnableVisualStyles();
-        System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
+        IView? view = SelectView();
 
-        IView view = WinFormsViewFactory.Create();
+        if (view == null)
+            return;
 
-        CompositionRoot.CreatePresenter(view);
+        ShowPresenter presenter = CompositionRoot.CreatePresenter(view);
 
-        view.Run();
+        try
+        {
+            view.Run();
+        }
+        finally
+        {
+            CompositionRoot.Dispose();
+        }
+    }
 
-        CompositionRoot.Dispose();
+    private static IView? SelectView()
+    {
+        while (true)
+        {
+            Console.WriteLine("Выберите способ запуска:");
+            Console.WriteLine("1. Консоль");
+            Console.WriteLine("2. Windows Forms");
+            Console.WriteLine("0. Выход");
+            Console.Write("Ваш выбор: ");
+
+            string? choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    return new ConsoleView();
+
+                case "2":
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+
+                    return WinFormsViewFactory.Create();
+
+                case "0":
+                    return null;
+
+                default:
+                    Console.WriteLine("Неверный выбор. Попробуйте ещё раз.\n");
+                    break;
+            }
+        }
     }
 }

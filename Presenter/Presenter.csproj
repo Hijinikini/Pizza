@@ -1,6 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<OutputType>WinExe</OutputType>
+		<OutputType>Exe</OutputType>
 		<TargetFramework>net8.0-windows</TargetFramework>
 		<Nullable>enable</Nullable>
 		<UseWindowsForms>true</UseWindowsForms>
@@ -9,6 +9,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Ninject" Version="3.3.6" />
+		<ProjectReference Include="..\Pizza\Pizza.csproj" />
 		<ProjectReference Include="..\Shared\Shared.csproj" />
 		<ProjectReference Include="..\PizzaLogic\PizzaLogic.csproj" />
 		<ProjectReference Include="..\PizzaModel\PizzaModel.csproj" />

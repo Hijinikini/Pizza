@@ -113,9 +113,7 @@ namespace PizzaLogic
                 return 0;
 
             SizeDiscount discount = _unitOfWork.Discounts.ReadAll()
-                .Where(d => d.Size <= size)
-                .OrderByDescending(d => d.Size)
-                .FirstOrDefault();
+                .FirstOrDefault(d => d.Size == size);
 
             return discount?.DiscountPercent ?? 0;
         }

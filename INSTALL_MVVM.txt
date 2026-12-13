@@ -1,0 +1,36 @@
+ПРАКТИЧЕСКАЯ РАБОТА №5 — ДОБАВЛЕНИЕ WPF MVVM / VIEWMODEL FIRST
+
+КАК УСТАНОВИТЬ
+1. Сделайте резервную копию папки проекта MySolution.
+2. Распакуйте этот архив НЕ в отдельную папку, а непосредственно в корень существующего проекта — туда, где лежит MySolution.sln.
+3. Подтвердите объединение папок и замену файлов, когда Windows спросит. Перезаписываются только:
+   - MySolution.sln
+   - Shared/PizzaDto.cs
+   - Shared/DiscountDto.cs
+   - Presenter/CompositionRoot.cs
+   Остальные файлы архива — новые.
+4. Откройте MySolution.sln в Visual Studio.
+5. В обозревателе решений нажмите правой кнопкой на PizzaWpf и выберите «Назначить запускаемым проектом» (Set as Startup Project).
+6. Убедитесь, что установлен .NET 8 SDK и workload «Разработка классических приложений .NET» (.NET desktop development).
+7. Проверьте строку подключения к LocalDB в DataAccessLayer/PizzaDbContext.cs. Для этой практической работы файл не меняется.
+8. Выполните Build -> Rebuild Solution, затем запустите PizzaWpf.
+
+ЧТО ИЗМЕНЕНО
+- Добавлен отдельный WPF-проект PizzaWpf — новый слой View.
+- В корне Presenter (без вложенной папки ViewModels) размещены базовая ViewModel, ViewModelManager, три специализированные ViewModel и RelayCommand.
+- В PizzaWpf добавлены базовый View и ViewManager.
+- PizzaDto и DiscountDto теперь реализуют INotifyPropertyChanged.
+- Во ViewModel используются BindingList<PizzaDto> и BindingList<DiscountDto>.
+- Существующие WinForms и консольные проекты сохранены.
+- DAL, PizzaModel и PizzaLogic не изменялись.
+
+КОМАНДЫ БЕЗ object И РЕФЛЕКСИИ В НОВОМ WPF-КОДЕ
+- Используется собственный интерфейс IUiCommand с методами CanExecute() и Execute() без параметров.
+- ActionButton имеет обычное типизированное CLR-свойство ActionCommand; DependencyProperty, typeof, GetValue и SetValue не используются.
+- ViewManager присваивает готовые команды именованным типизированным кнопкам. CodeBehind окон содержит только конструктор и InitializeComponent; обработчиков событий и бизнес-логики там нет.
+- Свойства данных по-прежнему связываются с ViewModel через WPF Binding.
+
+ВАЖНО О ГРАНИЦАХ ЗАПРЕТА
+В исходном проекте, до этого дополнения, уже имеются object-параметры в старых WinForms/Presenter обработчиках и рефлексия typeof(T).GetProperties() в DataAccessLayer/DapperRepository.cs. Эти файлы не входят в дополнение и не меняются. Текущий SimpleConfigModule регистрирует EntityUnitOfWork, а не DapperUnitOfWork, поэтому DapperRepository не используется рабочим путём WPF-приложения. Если преподаватель трактует запрет как запрет на любые такие конструкции во всём исходном решении, это противоречит требованию не трогать DAL.
+
+Примечание: WPF Binding и INotifyPropertyChanged используют контракты платформы. В пользовательском MVVM-коде не вызываются Reflection API и не объявляются параметры типа object.
